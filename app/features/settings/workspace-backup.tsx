@@ -3,7 +3,7 @@ import useBackupStatus from '~/hooks/use-backup-status';
 import SettingsSection from '~/components/common/settings-section';
 import { useState } from 'react';
 import DnButton from '~/components/common/buttons/dn-button';
-import { backupWorkspace, restoreWorkspaceBackup } from '~/lib/electron-api';
+import { backupWorkspace, restoreWorkspaceBackup } from '~/lib/electron/workspace-api';
 import { showToast } from '~/lib/toast-manager';
 import { useSelectedWorkspace } from '~/stores/use-selected-workspace';
 import { useBackgroundTasks } from '~/stores/use-background-tasks';

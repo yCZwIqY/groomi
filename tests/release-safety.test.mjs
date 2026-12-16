@@ -1869,3 +1869,28 @@ test('style example batch deletion is atomic and validates selection', async (t)
     [keep.id],
   );
 });
+
+// The preload runs sandboxed and cannot require the shared channel module, so it
+// keeps its own copy of the allowlist. Nothing in the type system can catch the two
+// drifting apart: a renamed channel compiles fine and fails only at runtime, as an
+// IPC call nobody handles.
+test('preload channel allowlist mirrors the main process channel map', async () => {
+  const readChannelMap = async (relativePath) => {
+    const source = await fs.readFile(new URL(relativePath, import.meta.url), 'utf8');
+    const match = source.match(/^const channels = (\{[\s\S]*?^\})(?: as const)?;\r?$/m);
+    assert.ok(match, `${relativePath} has no top-level "const channels = { ... };" block`);
+    return new Function(`return ${match[1]}`)();
+  };
+  const flatten = (value, prefix = '') =>
+    Object.entries(value).flatMap(([key, entry]) =>
+      typeof entry === 'string' ? [[`${prefix}${key}`, entry]] : flatten(entry, `${prefix}${key}.`),
+    );
+
+  const shared = await readChannelMap('../electron/common/channels.cts');
+  const preload = await readChannelMap('../electron/preload.cts');
+  assert.deepEqual(
+    Object.fromEntries(flatten(preload)),
+    Object.fromEntries(flatten(shared)),
+    'electron/preload.cts must mirror electron/common/channels.cts exactly',
+  );
+});

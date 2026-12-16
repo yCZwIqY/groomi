@@ -1,12 +1,7 @@
 import { getErrorMessage } from '~/lib/app-error';
 import { useEffect, useRef, useState } from 'react';
-import {
-  getTrashItems,
-  purgeDocument,
-  purgeWorkspace,
-  restoreDocument,
-  restoreWorkspace,
-} from '~/lib/electron';
+import { purgeDocument, restoreDocument } from '~/lib/electron/document-api';
+import { getTrashItems, purgeWorkspace, restoreWorkspace } from '~/lib/electron/workspace-api';
 import TrashList from '~/features/manuscript/workspace-data/trash-list';
 import { showToast } from '~/lib/toast-manager';
 

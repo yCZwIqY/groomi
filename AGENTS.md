@@ -27,7 +27,7 @@ Run Ollama locally when validating AI generation features.
 
 Use TypeScript with two-space indentation, semicolons, and single quotes. Follow `.prettierrc`, including its 100-character print width and single JSX attribute per line. Format changed files with `pnpm exec prettier --write <paths>`.
 
-Use kebab-case filenames, PascalCase component and type names, and camelCase functions and variables. Hooks follow the `use-*` filename pattern. Keep renderer interactions behind `app/lib/electron-api.ts`; place filesystem and database operations in Electron services and repositories.
+Use kebab-case filenames, PascalCase component and type names, and camelCase functions and variables. Hooks follow the `use-*` filename pattern. Keep renderer interactions behind `app/lib/electron/`, importing the per-area module that owns the call such as `document-api` or `workspace-api`; place filesystem and database operations in Electron services and repositories.
 
 Define only one React component per file. Place each component, including shared UI components, in its own kebab-case file named after the component. Keep shared styles, constants, and utilities in separate non-component modules when reused across components.
 

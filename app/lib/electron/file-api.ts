@@ -1,15 +1,5 @@
 import { requireElectronApi } from './client';
 
-export async function selectFolder() {
-  const electronApi = requireElectronApi();
-
-  if (!electronApi.selectFolder) {
-    return null;
-  }
-
-  return electronApi.selectFolder();
-}
-
 export async function readFile(filePath: string) {
   return requireElectronApi().readFile(filePath);
 }

@@ -61,17 +61,23 @@ state, calls, and observable proof.
 
 ## Features
 
-- [Manuscript editing and saving](./manuscript-editing.md) — chapter navigation, the three view
-  tabs, writing tools, debounced autosave, save-on-navigate, and save failure. **Verified**: a
-  worked scenario exists at `../scenarios/manuscript-save.cjs`.
-- [AI virtual reader comments](./ai-comments.md) — persona settings, generation, per-chapter
-  persistence, selection and batch deletion.
-- [Story memory](./story-memory.md) — per-chapter synopsis, events, characters and plot hooks;
-  generation, the tabbed review modal, and persistence across chapter switches.
-- [Manuscript review](./manuscript-review.md) — five-criteria AI review, regeneration, and
-  reopening a stored review.
-- [AI provider settings](./ai-provider-settings.md) — Ollama/OpenRouter selection, encrypted API
-  key storage, connection check, model choice, and usage reporting.
+Every entry below has an executed scenario under `../scenarios/`. Run one with:
+
+```bash
+node .claude/skills/verify-groomi/harness/drive.mjs .claude/skills/verify-groomi/scenarios/<name>.cjs
+```
+
+| Feature                                                  | Scenario                   | Stubs used              | What it proves                                                                                                                          |
+| -------------------------------------------------------- | -------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| [Manuscript editing and saving](./manuscript-editing.md) | `manuscript-save.cjs`      | none                    | Typing, 저장, the on-disk side effect, and rehydration after leaving the chapter.                                                       |
+| [AI virtual reader comments](./ai-comments.md)           | `ai-comments.cjs`          | `globalThis.fetch` only | Persona payload, real prompt assembly and parsing, SQLite persistence, selection and both deletion flows.                               |
+| [Story memory](./story-memory.md)                        | `story-memory.cjs`         | none                    | The tabbed modal, hand-editing a character, persistence, and that unsaved manuscript text survives.                                     |
+| [Manuscript review](./manuscript-review.md)              | `manuscript-review.cjs`    | `review:generate`       | Five criteria plus overall, regeneration, reopen, the save/comment locking matrix, and that a review is **not** written to the chapter. |
+| [AI provider settings](./ai-provider-settings.md)        | `ai-provider-settings.cjs` | `globalThis.fetch` only | Provider switch, encrypted key storage, connection check, recommendations, model search, usage, backup exclusion, key deletion.         |
+
+Not covered by any scenario yet, though the files describe them: `memory-generate`,
+`memory-group-view`, `comments-background` (the task panel, retry and cost display), and
+`edit-tools` / `edit-save-failure` from manuscript editing.
 
 ## Not yet mapped
 

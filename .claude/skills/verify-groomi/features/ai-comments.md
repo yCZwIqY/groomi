@@ -49,7 +49,7 @@ await withDatabase(workspace, (db) =>
 **Set the persona.** `await click('5개')`. The chip becomes selected and the generation payload
 carries `count: 5`.
 
-**Generate.** `await click('댓글 생성')`. The pane shows the `댓글 생성 중…` overlay and the 저장
+**Generate.** `await clickEnabled('댓글 생성')`. The pane shows the `댓글 생성 중…` overlay and the 저장
 button for that chapter locks.
 
 **Confirm the side effect.** Wait on the store, not the screen.
@@ -105,8 +105,15 @@ readback alongside.
 - `댓글 생성` is disabled while `aiStatus` is not ready — that means Ollama reported down **and**
   no OpenRouter model is configured. The harness stubs `ollama:is-running` to `true`, but a
   scenario that sets it to `false` must also configure a model or the button never enables.
-- Stubbing `comment:generateComments` skips the real generation service entirely. It proves the
-  UI, not the prompt, the parsing, or the cost accounting. Say so when reporting.
+- **Stubbing `comment:generateComments` with a fixture skips persistence too.** The service that
+  writes comments to SQLite lives behind that channel, so `listGeneratedComments` stays empty and
+  any assertion on it times out. To prove persistence, delegate to the real service inside the
+  stub and fake only the HTTP call:
+  `stub('comment:generateComments', (_e, params) => withAiTaskUsage(() => service.generateComments(params)))`
+  with `globalThis.fetch` replaced. `../scenarios/ai-comments.cjs` does exactly this. A bare
+  fixture proves the UI only — say so when reporting.
+- `댓글 생성` is disabled while `useAiStatus` runs its first check. Use `clickEnabled`, or the
+  click lands on a disabled button and does nothing.
 - Comments list newest first by creation date. Asserting on index `0` after a fresh generation
   picks the newest, not the first you seeded.
 - The confirmation modal's `삭제` button is not unique on the page — scope the lookup to

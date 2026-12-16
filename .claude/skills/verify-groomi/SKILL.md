@@ -86,6 +86,7 @@ end that the renderer logged no errors and that you captured at least one artifa
 | Name                                                                                                  | What it does                                                                                                                                                           |
 | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `click(label)`                                                                                        | Clicks the `button`/`a`/`div.truncate` whose trimmed text equals `label`, or a `role="option"` with that text. Throws with the visible page text when nothing matches. |
+| `clickEnabled(label, timeout)`                                                                        | Waits for the button with that exact text to stop being `disabled`, then clicks it. Use this for every AI action and for 저장 — see the gotcha below.                  |
 | `until(check, description, timeout = 15000)`                                                          | Polls `check` every 40 ms. Throws naming `description` on timeout. The workhorse — never `setTimeout` and hope.                                                        |
 | `js(expression)`                                                                                      | `executeJavaScript` in the renderer. Returns the value.                                                                                                                |
 | `edit(text, editorIndex = 0)`                                                                         | Selects all of the Nth `[contenteditable="true"]` and types `text` through real input events, then waits for it to land. Index `0` is 초안, `1` is 원고 in split view. |
@@ -103,6 +104,12 @@ Prefer stable handles in this order: `aria-label`, `role`, visible button text, 
 `[aria-label="문장부호 · 특수기호"]`, `input[aria-label^="댓글 선택:"]`,
 `[data-task-id]`. Reach for a CSS class only when nothing else exists; `.typo-b6-r` (the save
 status line) and `.modal-overlay--open` (the open modal) are the two that have no better handle.
+
+**Clicking a disabled button silently does nothing.** Every AI action button (`댓글 생성`,
+`회차 정보 생성`, `원고 리뷰 생성`) starts disabled while `useAiStatus` runs its first check, and
+`저장` is disabled while a background task or a review is running. A plain `click` on any of
+them succeeds, does nothing, and your next `until` times out with a misleading message. Use
+`clickEnabled` instead. This cost the first run of three of the four scenarios here.
 
 The UI is Korean by default. Labels in your selectors are Korean strings. The language
 selector (`select[aria-label="언어"]`) switches to English and re-labels everything, including

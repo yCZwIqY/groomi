@@ -2,15 +2,16 @@
 
 The author asks Groomi for an editorial read of the saved chapter. The AI scores five criteria
 — context consistency, pacing, readability, character consistency and hook — each with a score
-and a comment, plus an overall note. The result is stored on the chapter, so reopening shows the
-same review without spending another request.
+and a comment, plus an overall note. The result is held in the background-task store for the
+rest of the session, so it can be reopened without spending another request. It is **not**
+written to the chapter file — the modal says so: 결과는 저장되지 않습니다.
 
 ## Sub-features
 
-- `review-generate` runs a review of the saved manuscript and stores it.
-- `review-view` opens the stored review with its five criteria and overall comment.
-- `review-regenerate` replaces the stored review from inside the modal.
-- `review-reopen` shows the stored review again after closing.
+- `review-generate` runs a review of the saved manuscript and holds the result.
+- `review-view` opens the held review with its five criteria and overall comment.
+- `review-regenerate` replaces the held review from inside the modal.
+- `review-reopen` shows the same review again after closing, for the rest of the session.
 - `review-locking` blocks 저장 while a review runs but leaves comment generation available.
 
 ## How to get to it (user POV)
@@ -34,7 +35,8 @@ Preconditions:
   `characterConsistency` and `hook`, each `{ score, comment }`.
 - **Gate the stub** to observe the in-flight state. Hold the first call on a promise you resolve
   from the scenario, so you can assert what is locked while the review runs.
-- **Generate.** Run `await click('원고 리뷰 생성')` and wait for the stub to be entered.
+- **Generate.** Run `await clickEnabled('원고 리뷰 생성')` and wait for the stub to be entered.
+  A plain `click` fires before `useAiStatus` finishes and does nothing.
 - **Assert locking.** While the review is in flight, the 저장 button is `disabled === true` and
   the `댓글 생성` button is `disabled === false`. Both are real user-visible states; assert both,
   because one does not imply the other.
@@ -48,13 +50,23 @@ Preconditions:
   second result. The stub call count must have increased by exactly one.
 - **Close and reopen.** `await click('닫기')`, wait for
   `!document.querySelector('[aria-label="원고 리뷰"]')`, then `await click('리뷰 보기')` and
-  assert the regenerated text is still there — proof it was stored, not held in memory.
+  assert the regenerated text is still there.
+- **Check how far "stored" goes.** Switch to another chapter and back. `리뷰 보기` is still
+  enabled and still holds the review, but
+  `(await service.getDocument(path)).document.review` is `undefined` — nothing was written to
+  the chapter. Assert both, so a future change that starts persisting it is noticed.
+- **Verified.** `../scenarios/manuscript-review.cjs` is this journey end to end.
 - **Proof.** Before screenshotting the modal, wait for its entry animation to finish:
   `Number(getComputedStyle(document.querySelector('.modal-overlay--open')).opacity) >= 0.99`.
   Then `shot('review-modal')`, and `shot('review-reopened')` after the close/reopen cycle.
 
 ## Gotchas
 
+- **A review is not persisted.** It lives in the in-memory background-task store. It survives
+  switching chapters within a session, but not reloading the renderer or restarting the app, and
+  it never reaches the workspace folder. Do not report "the review was saved".
+- **`원고 리뷰 생성` is disabled until `useAiStatus` resolves.** Clicking it before then does
+  nothing at all and the failure surfaces later as a timeout on the stub. Use `clickEnabled`.
 - **Screenshotting the modal too early captures a half-faded overlay.** Always wait on the
   computed opacity, not on the modal element existing.
 - `리뷰 보기` stays disabled until a review exists for that chapter. A journey that opens it
@@ -63,10 +75,10 @@ Preconditions:
 - Review generation is deliberately concurrent with comment generation — it does not go through
   the serialized workspace queue. Do not write a journey that assumes one blocks the other;
   assert the real matrix (저장 locked, 댓글 생성 free).
-- `다시 생성` replaces the stored review. A journey comparing before and after must capture the
+- `다시 생성` replaces the held review. A journey comparing before and after must capture the
   first result before regenerating.
-- Stubbing `review:generate` proves the modal and the storage round-trip, not the prompt or the
-  model's output shape. For the real path, stub `globalThis.fetch` instead and assert the
+- Stubbing `review:generate` proves the modal and the task-store round-trip, not the prompt or
+  the model's output shape. For the real path, stub `globalThis.fetch` instead and assert the
   outgoing `json_schema` request.
 - The five criteria keys are part of the stored shape. A stub missing one renders a modal with
   fewer than six `h3`s, which looks like a UI regression but is a bad fixture.

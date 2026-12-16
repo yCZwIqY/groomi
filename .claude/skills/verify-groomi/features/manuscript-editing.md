@@ -126,7 +126,8 @@ still reads `첫 회차`, and the typed text is still in the editor. A route cha
   `분할보기` again before asserting on the draft. This silently inverts the panes and is the
   single most likely way to prove the wrong thing.
 - The `저장` button is disabled while a background task is running for that chapter, and while a
-  manuscript review is in flight. Wait for `!button.disabled` rather than clicking blind.
+  manuscript review is in flight. Use `clickEnabled('저장')` rather than clicking blind — a click
+  on a disabled button succeeds silently and the failure only shows up later as a timeout.
 - Saving is debounced. `service.getDocument` immediately after `edit()` will often still show the
   old text. Wait on the stored value with `until`, not on a sleep.
 - Tiptap normalizes what it stores: typed text comes back wrapped as

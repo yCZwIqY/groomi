@@ -39,7 +39,8 @@ Preconditions:
 - The baseline has no key and no OpenRouter model. The run's `userData` is disposable, so the
   encrypted key file is created and destroyed inside the temp directory.
 
-**Open the section.** Navigate to settings, then expand `AI 모델 설정`.
+**Open the section.** Navigate to settings, expand `AI 모델 설정`, then wait for it to finish
+loading — its controls are inert until then.
 
 ```js
 await js(`document.querySelector('a[href="/setting"]').click()`);
@@ -48,6 +49,10 @@ await js(`(() => {
     .find((element) => element.querySelector('h3')?.textContent === 'AI 모델 설정');
   section.querySelector('button[aria-expanded]').click();
 })()`);
+await until(
+  () => js(`!document.body.textContent.includes('AI 설정을 불러오는 중입니다.')`),
+  'AI settings finished loading',
+);
 ```
 
 **Choose the provider.** Open the `AI 제공자` control by clicking the element its label points at,
@@ -107,6 +112,12 @@ const usage = await js('window.electronAPI.getOpenRouterUsage()');
 
 ## Gotchas
 
+- **The section loads its settings asynchronously.** Until the text
+  `AI 설정을 불러오는 중입니다.` disappears, the provider control does nothing when clicked and
+  `OpenRouter · 온라인` is not in the DOM at all. Wait for it before driving anything here.
+- **After `키 삭제` the usage panel logs `GROOMI_ERROR:KEY_READ_FAILED` in the main process.**
+  That is expected — the panel refetches with no key. It is a main-process log, not a renderer
+  error, so it does not fail a run; do not chase it.
 - **Never use a real OpenRouter key.** Every journey here runs against a stubbed
   `globalThis.fetch`. A real key would spend real credits and would land in the evidence
   directory.
@@ -124,5 +135,7 @@ const usage = await js('window.electronAPI.getOpenRouterUsage()');
 - Switching the UI language re-labels these controls, including `aria-label`s —
   `select[aria-label="언어"]` becomes `select[aria-label="Language"]`. The AI **output** language
   is a separate setting and changing one does not change the other.
+- `../scenarios/ai-provider-settings.cjs` is this journey end to end, including the backup
+  exclusion check.
 - The recommendation groups are computed from the model list the stub returns. Assert group sizes
   only against a fixture you control, or the assertion tracks OpenRouter's real catalogue.

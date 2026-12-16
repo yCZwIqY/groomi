@@ -35,7 +35,7 @@ Preconditions:
 - `memory-review`, `memory-edit` and `memory-save` need no stub at all when memory already
   exists — drive them with nothing mocked.
 
-**Generate.** `await click('회차 정보 생성')`. The chapter pane shows the `회차 정보 생성 중…`
+**Generate.** `await clickEnabled('회차 정보 생성')`. The chapter pane shows the `회차 정보 생성 중…`
 overlay and a background task appears.
 
 **Confirm the side effect.** Wait on the store.
@@ -55,7 +55,7 @@ await record('story-memory.json', stored.document.storyMemory);
 `{ synopsis, events: [], characters: [], plotHooks: [] }` and pass it through
 `service.saveStoryMemory` before the window loads, or reload the renderer afterwards.
 
-**Open the modal.** `await click('회차 정보 보기')`, then wait for
+**Open the modal.** `await clickEnabled('회차 정보 보기')`, then wait for
 `document.querySelector('.modal-overlay--open textarea')`. The synopsis textarea carries
 `[aria-label="현재까지 줄거리"]`.
 
@@ -103,6 +103,14 @@ after returning to the chapter.
 
 ## Gotchas
 
+- `memory-review`, `memory-edit`, `memory-save` and `memory-preserve` are covered end to end by
+  `../scenarios/story-memory.cjs`, with no stubs. `memory-generate` and `memory-group-view` are
+  not yet covered.
+- A saved character comes back with more fields than you set — `id`, `introducedAt`,
+  `introducedAtTitle`, `recordedAt` are added by the service. Assert on the fields you set, not
+  on deep equality.
+- `회차 정보 생성` and `회차 정보 보기` are disabled while `useAiStatus` is checking or a
+  background task is running. Use `clickEnabled`.
 - **The modal's 저장 and the chapter's 저장 are both labelled `저장`.** A bare `click('저장')`
   while the modal is open may hit the wrong one. Always scope to `.modal-overlay--open`.
 - Generation uses the saved manuscript and ignores the draft. Unsaved typing will not appear in

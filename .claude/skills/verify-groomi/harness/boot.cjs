@@ -52,6 +52,21 @@ async function click(label) {
   assert.ok(result.clicked, `No control labelled "${label}". Visible text: ${result.body}`);
 }
 
+// Every AI action button starts disabled while useAiStatus runs its first check,
+// and clicking a disabled button silently does nothing. Always go through this
+// for 저장, 댓글 생성, 회차 정보 생성 and 원고 리뷰 생성.
+async function clickEnabled(label, timeout = 15000) {
+  await until(
+    () =>
+      js(
+        `[...document.querySelectorAll('button')].some((button) => button.textContent.trim() === ${JSON.stringify(label)} && !button.disabled)`,
+      ),
+    `button "${label}" to become enabled`,
+    timeout,
+  );
+  await click(label);
+}
+
 async function edit(content, editorIndex = 0) {
   await js(`(() => {
     const editor = document.querySelectorAll('[contenteditable="true"]')[${editorIndex}];
@@ -190,6 +205,7 @@ app
       js,
       until,
       click,
+      clickEnabled,
       edit,
       type,
       shot,

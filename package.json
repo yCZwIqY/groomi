@@ -60,6 +60,7 @@
   },
   "pnpm": {
     "onlyBuiltDependencies": [
+      "electron",
       "sqlite3"
     ]
   },

@@ -23,7 +23,7 @@ module.exports = {
     publisherDisplayName: 'Jiyoon',
     applicationId: 'Groomi',
     displayName: 'Groomi',
-    languages: ['ko-KR'],
+    languages: ['ko-KR', 'en-US'],
     backgroundColor: 'transparent',
     minVersion: '10.0.19041.0',
     maxVersionTested: '10.0.19041.0',

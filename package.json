@@ -6,6 +6,7 @@
   "productName": "Groomi",
   "main": "dist-electron/main.js",
   "scripts": {
+    "postinstall": "node node_modules/electron/install.js",
     "test:release": "pnpm electron:build && node --test tests/release-safety.test.mjs",
     "test:ui": "pnpm build && node scripts/run-electron-test.mjs",
     "test:ui:screenshots": "pnpm build && node scripts/run-electron-test.mjs --screenshots",

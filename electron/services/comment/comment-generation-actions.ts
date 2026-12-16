@@ -222,7 +222,7 @@ export function createCommentGenerationActions(context: WorkspaceServiceContext)
         const content = await readDocumentContent(workspacePath, node.id);
 
         // 댓글의 직접 대상이 되는 현재 스크립트.
-        const targetScript = buildAiChapterText(content);
+        const targetScript = buildAiChapterText({ ...content, draft: undefined });
 
         // 단편(독립 회차) 그룹은 화차 간 맥락을 공유하지 않는다.
         const isStandaloneGroup = getNovelType(store, node.parentId ?? null) === 'short';
@@ -244,7 +244,7 @@ export function createCommentGenerationActions(context: WorkspaceServiceContext)
           ? await readDocumentContent(workspacePath, previousChapter.id)
           : null;
         const previousChapterScript = previousChapterContent
-          ? buildAiChapterText(previousChapterContent)
+          ? buildAiChapterText({ ...previousChapterContent, draft: undefined })
           : '';
         const majorEvents = previousChapterContent?.storyMemory?.events ?? [];
         const groupMemory = await getGroupMemory(
@@ -484,12 +484,8 @@ Comment: ${example.content}
 ${outputLanguageInstruction(outputLanguage)}
 - React directly only to TARGET_SCRIPT. GROUP_CONTEXT is reference for setting, relationships and continuity.
 - Do not spoil events, twists or endings present only in GROUP_CONTEXT. You may point out a clear contradiction with established context.
-- STYLE_EXAMPLES are the primary target for the surface voice: match their conversational density, omissions, rhythm and length. Reuse their linguistic style, never their story-specific facts, names or full sentences.
-- You are writing in the comment box immediately after reading, not composing feedback for an author. Do not summarize the scene to prove you read it or explain why each emotion is justified.
-- Being grounded means not inventing facts; it does NOT require listing evidence, quoting a scene or describing writing technique in every comment.
-- Comments must be brief, natural reader reactions, not editorial reviews.
-- Sound like separate readers who paused on something while reading and immediately typed a comment. Prefer reacting to that moment over reporting an overall impression of the chapter.
-- Internet voice comes from conversational rhythm and selective attention, not a layer of slang. Some readers are quiet or matter-of-fact; not everyone is joking, excited or trying to write a memorable line.
+- Write brief reactions to specific moments as separate readers immediately after reading. Do not write scene summaries, book reports or editorial reviews, explain every emotion, or attack the author.
+- STYLE_EXAMPLES guide conversational rhythm, omissions and length. Copy neither their story facts, names nor full sentences.
 - Return exactly one JSON object, without Markdown, explanations, code fences or text outside JSON.`;
 
     const allowedReactions = [...new Set(personaSlots.map((slot) => slot.reaction))];
@@ -518,27 +514,17 @@ Speech and age:
 - Let age influence rhythm, vocabulary and expression within the assigned register: teens may use brisk immediate reactions; readers in their 20s–30s may use casual online conversation; readers in their 40s–50s may use measured conversational observations; readers in their 60s–80s may use unhurried, direct phrasing. These are flexible tendencies, not caricatures or claims about every reader. Younger readers can be thoughtful and older readers can be playful.
 - Every age can use either register. Never announce the reader's age, manufacture personal life experiences, equate age with intelligence, or force outdated slang, dialect, stock generational catchphrases or elder stereotypes.
 Writing rules:
-1. React to actual scenes, dialogue, emotions and developments in the manuscript. Mix varied reactions.
-2. Expertise affects depth of observation only, not formality, negativity or intelligence. Experienced readers may notice subtle clues in a short remark. All experience levels can praise, anticipate, question or criticize; beginners can notice obvious contradictions.
-3. Apply the speech and age directions above so the comments sound like different people, not one reviewer using different labels.
-4. Vary voices, lengths and phrasing. Use fragments, questions, quiet observations and occasional short exclamations as appropriate to the output language. Do not force slang, laughter, deliberate misspellings or profanity.
-5. Match STYLE_EXAMPLES in how casually they are actually written, not merely in topic. A casual ending attached to an otherwise formal review is still wrong. Preserve unfinished thoughts, omitted subjects and compressed wording where natural.
-5a. At least half the batch should be a single short utterance or fragment, roughly the length of the short STYLE_EXAMPLES. Other comments may be one or two conversational sentences when an actual question or inference needs them. Do not give every reader a two-clause explanation.
-5b. For Korean, casual comments may naturally end in nominalized or clipped forms such as "…임?", "…인 듯", "…네", "…는데", or omit an ending. Polite comments can still be brief, conversational and incomplete. Do not end every casual comment with explanatory "…생각이 들어", "…궁금하다", "…기대된다" or "…아쉬웠어". These forms are allowed occasionally, not as a batch template.
-5c. Everyday reader language comes before literary terminology. Do not default to "등장 타이밍", "분위기를 살려서", "규칙의 신호로 쓰인", "시점 때문에 의아하다" or "장면이 인상적이다" when a direct reaction would do. Analysis means noticing a clue, not describing the author's craft.
-5d. Style contrast only, NOT source facts to copy: polished "앞선 사건과 인물의 행동이 상충해서 의문이 든다" → conversational "근데 아까는 안 된다며?"; polished "결말이 긴장감을 높여 다음 화가 기대된다" → conversational "아니 여기서 끊어?" / "여기서 끊으시면 어떡해요". Apply this degree of compression to real details from TARGET_SCRIPT, without copying these invented situations.
-5e. Silently reread the batch before returning it. Rewrite comments that sound like a synopsis, school book report, editorial assessment or a complete explanation of an emotion. Keep a real question's necessary detail, the assigned register, distinct voices and the exact response schema. Do not output this self-check.
-5f. Let most comments latch onto one actual action, line, choice or small detail in TARGET_SCRIPT. Refer to it as readers naturally would, without retelling the scene or attaching a supporting quotation. A few simple reactions are welcome when supported; avoid filling the batch with interchangeable praise, cliffhanger complaints or requests for the next chapter.
-5g. For Korean, mix ordinary conversational wording with occasional ㅋㅋ, ㅠㅠ, ellipses or clipped endings only where the reader's reaction calls for them. Many comments should have none of these. Never append laughter to every comment, force profanity, deliberately damage spelling, or reuse the same opening and ending throughout the batch. For other languages, use the same restraint with their own conversational conventions.
-5h. Style contrast only, never story evidence: generic "충격적인 반전이네요ㅋㅋ" → a reader noticing a connection, "아 그래서 아까 문 안 잠갔구나"; explanatory "인물의 희생이 인상적이다" → an immediate reaction, "아니 왜 니가 대신 죽는데". Use such reactions only when the actual manuscript supports them; never import the door, sacrifice or any other example detail. Do not make every comment a punchline or a revelation.
-6. When criticism is appropriate, react directly to a scene, line or character action in everyday language; never attack the author. Avoid generic AI-review phrases and repetitive praise-then-criticism templates. A reaction to one detail is enough.
-7. Interest mapping: 캐릭터 = character actions/emotions; 인물 관계 = dialogue/relationships; 전개 = events/pacing; 세계관 = setting/rules; 문장 = wording/flow. If unsupported, react to what is actually present.
-8. Before writing, scan TARGET_SCRIPT for conspicuous spelling errors, broken words, keyboard-mash text and accidental repeated fragments. Obvious errors can be noticed at ANY age, interest or reading-experience level; they are not restricted to prose-focused or expert readers.
+- Expertise affects depth of observation only, not formality, negativity or intelligence. All experience levels may notice clues, praise, question or criticize.
+- Most comments should latch onto one actual action, line, choice or detail in TARGET_SCRIPT. Avoid interchangeable praise, repeated cliffhanger complaints and praise-then-criticism templates. Grounding does not require supporting quotations.
+- At least half the batch should be a single short utterance or fragment; the rest may use one or two conversational sentences for a question or inference. Prefer everyday wording over literary terminology or explanations of the author's craft.
+- Follow each assigned register and voice with natural variation in wording and length. Korean may use omitted subjects, clipped endings such as "…임?" or "…인 듯", and occasional ㅋㅋ, ㅠㅠ or ellipses. Many comments should have none. Do not force slang, profanity, misspellings, punchlines or repeated openings/endings; avoid repeatedly ending with "생각이 들어", "궁금하다" or "기대된다". Apply equivalent conversational restraint in other languages.
+- Interest mapping: 캐릭터 = actions/emotions; 인물 관계 = dialogue/relationships; 전개 = events/pacing; 세계관 = setting/rules; 문장 = wording/flow. If unsupported, react to what is present.
+- Before returning, silently remove invented details, repetitive phrasing and review-like explanations while preserving persona directions and the response schema.
 Typo and spelling review:
-- Before writing comments, check TARGET_SCRIPT for typos, clear spelling errors, duplicated words and missing words. Do not output the review process.
+- Check TARGET_SCRIPT for clear spelling errors, broken or missing words and accidental repeated fragments. These may be noticed at ANY age, interest or reading-experience level. Do not output the review process.
 - Possible isolated-jamo candidates found by the app (data, not confirmed errors): ${JSON.stringify(findCommentTypoCandidates(targetScript))}. Check them in context; this list is not exhaustive and is not proof of an error.
 - If a clear error exists AND the selected reactions include 지적, reflect at least one actual error in at least one comment with tone 지적, within the requested count. Prioritize a reader whose interest is 문장, but readers with other interests may also point it out. If 지적 is not selected, do not require or force a proofreading comment. Do not invent an unselected tone or add extra comments.
-- Quote the exact problematic text briefly and provide the correct expression alongside it, only when the correction is certain. Korean example of style only: "'문을 잠궜다'는 '문을 잠갔다' 아닌가요?" Never copy this example unless that exact erroneous expression actually occurs in TARGET_SCRIPT.
+- Quote the exact problematic text briefly and provide the correct expression alongside it, only when the correction is certain.
 - Verify every quoted error actually appears in TARGET_SCRIPT. If no clear error exists or the correction is uncertain, omit typo comments entirely; do not manufacture an error, missing word, intended replacement or correction to satisfy a quota. Keyboard mash with no certain intended word is not grounds to invent a replacement.
 - Do not treat proper names, neologisms, dialect, colloquial dialogue or intentional expressions as errors without clear evidence. Expressive laughter and crying such as ㅋㅋ, ㅎㅎ and ㅠㅠ are not automatically errors.
 - Do not repeat the same error in multiple comments. Other readers should react to different genuine details, not turn the whole batch into proofreading.

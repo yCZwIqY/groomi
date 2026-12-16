@@ -1132,6 +1132,7 @@ test('reader prompt reviews obvious typos without forcing extra comments or crit
   await service.updateOutputLanguage('en');
   await service.updateDocument(node.path, {
     document: {
+      draft: text('DRAFT_ONLY_COMMENT_SOURCE_DO_NOT_INCLUDE'),
       manuscript: text(
         'The visitor ㄴㄹㅇㄴㅇㄹ opened the door. The screen displayed "ㅋㅋㅋㅋ".',
       ),
@@ -1140,6 +1141,8 @@ test('reader prompt reviews obvious typos without forcing extra comments or crit
   t.mock.method(ollama, 'chat', async ({ messages }) => {
     const system = messages[0].content;
     const prompt = messages[1].content;
+    assert.ok(!prompt.includes('DRAFT_ONLY_COMMENT_SOURCE_DO_NOT_INCLUDE'));
+    assert.ok(prompt.includes('The visitor ㄴㄹㅇㄴㅇㄹ opened the door.'));
     assert.ok(system.includes('prose in English'));
     assert.ok(prompt.includes('["ㄴㄹㅇㄴㅇㄹ"]'));
     assert.ok(!prompt.includes('["ㄴㄹㅇㄴㅇㄹ","ㅋㅋㅋㅋ"]'));

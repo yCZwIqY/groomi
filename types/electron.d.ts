@@ -105,21 +105,23 @@ declare global {
 
   type StoryMemoryDraft = Omit<StoryMemory, 'generatedAt'>;
 
+  // Built only by buildWorkspaceNode / buildDocumentNode in the main process,
+  // which always populate these. Optional fields are the ones genuinely absent:
+  // a workspace node has no document, a document node has no workspace.
   type WorkspaceNode = {
-    id?: string;
+    id: string;
     type: WorkspaceNodeType;
     path: string;
     parentPath: string;
-    parentId?: string | null;
+    parentId: string | null;
     name: string;
-    createdAt?: string;
-    updatedAt?: string;
-    deletedAt?: string | null;
-    trashed?: boolean;
+    createdAt: string;
+    updatedAt: string;
+    deletedAt: string | null;
+    trashed: boolean;
     workspace?: WorkspaceNodeWorkspace;
     document?: WorkspaceNodeDocument;
     children?: WorkspaceNode[];
-    recentVisits?: WorkspaceNode[];
   };
 
   type WorkspaceInfo = {

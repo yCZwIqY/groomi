@@ -4,7 +4,10 @@ import Breadcrumb, { type BreadcrumbItem } from './breadcrumb';
 import { useSelectedWorkspace } from '~/stores/use-selected-workspace';
 import { useWorkspacePath } from '~/hooks';
 import { removeDocument } from '~/lib/electron/document-api';
-import { getWorkspaceInfo, removeWorkspace as removeWorkspaceItem } from '~/lib/electron/workspace-api';
+import {
+  getWorkspaceInfo,
+  removeWorkspace as removeWorkspaceItem,
+} from '~/lib/electron/workspace-api';
 import ConfirmModalWrapper from '~/components/confirm-modal/confirm-modal-wrapper';
 import { showToast } from '~/lib/toast-manager';
 
@@ -20,14 +23,10 @@ function getBaseName(targetPath: string) {
   return segments.at(-1) ?? targetPath;
 }
 
-function buildWorkspaceNode(targetPath: string): WorkspaceNode {
-  return {
-    type: 'workspace',
-    path: targetPath,
-    parentPath: targetPath.replace(/[\\/][^\\/]+$/, '') || targetPath,
-    name: getBaseName(targetPath),
-    workspace: {},
-  };
+// A breadcrumb ancestor is only a label and a path. The real node is fetched
+// with getWorkspaceInfo when the crumb is clicked, so this is not a WorkspaceNode.
+function buildAncestor(targetPath: string) {
+  return { name: getBaseName(targetPath), path: targetPath };
 }
 
 function normalizePath(targetPath: string) {
@@ -70,7 +69,7 @@ const WorkspaceBreadcrumb = ({ className, includeHome = true }: Props) => {
       selectedWorkspace.type === 'workspace' ? pathSegments.slice(0, -1) : pathSegments;
     const ancestors = ancestorSegments.map((_, index) => {
       const ancestorPath = [rootPath, ...ancestorSegments.slice(0, index + 1)].join('/');
-      return buildWorkspaceNode(ancestorPath);
+      return buildAncestor(ancestorPath);
     });
 
     for (const ancestor of ancestors) {

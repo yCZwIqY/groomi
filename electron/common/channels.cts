@@ -1,7 +1,4 @@
 const channels = {
-  folder: {
-    select: 'folder:select',
-  },
   file: {
     read: 'file:read',
     readImage: 'file:read-image',

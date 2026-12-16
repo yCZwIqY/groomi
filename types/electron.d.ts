@@ -250,7 +250,6 @@ declare global {
       backupWorkspace: () => Promise<{ path: string } | null>;
       restoreWorkspaceBackup: () => Promise<WorkspaceInfo | null>;
       recoverDocument: (documentPath: string) => Promise<WorkspaceNode>;
-      selectFolder: () => Promise<WorkspaceNode | null>;
       readFile: (filePath: string) => Promise<string>;
       readImage: (filePath: string) => Promise<string>;
 

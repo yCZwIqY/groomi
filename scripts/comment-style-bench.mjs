@@ -372,7 +372,7 @@ async function bench() {
     console.log(`  restate    ${pct(mean((b) => b.restateRate))}`);
     if (judgeModel) console.log(`  ungrounded ${pct(mean((b) => b.ungroundedRate))}`);
     console.log(`  leak       ${pct(mean((b) => b.leakRate))}   any of the three above`);
-    if (judgeModel) console.log(`  detached   ${pct(mean((b) => b.detachedRate))}`);
+    console.log(`  detached   ${pct(mean((b) => b.detachedRate))}`);
     console.log(`  any        ${pct(mean((b) => b.badRate))}   lower is better`);
   }
   if (captured) {

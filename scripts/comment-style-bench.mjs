@@ -16,7 +16,11 @@
 // like a book report. Keeping them apart is what lets a prompt change show which one moved.
 //
 //   node scripts/comment-style-bench.mjs --runs 2 --examples 12 --judge
-//   node scripts/comment-style-bench.mjs --validate --judge   # check the scorers
+//   node scripts/comment-style-bench.mjs --validate --judge      # check the scorers
+//   node scripts/comment-style-bench.mjs --runs 2 --reactions 기대  # one reaction for all
+//
+// With a single --reactions value every persona slot is assigned that reaction, and the
+// summary adds an `echo` line: how often that exact word came back out in a comment.
 //
 // Needs Ollama running with the model pulled. Each generation run takes about a minute.
 import fs from 'node:fs/promises';
@@ -104,6 +108,22 @@ const REVIEWER_STEMS = [
   '분위기',
   '긴장감',
 ];
+
+// What each PERSONA_REACTIONS value looks like once a comment conjugates it. Used by
+// --reactions to ask whether the assigned word comes back out, which is a plain string
+// test and does not depend on REVIEWER_STEMS being the right list.
+//
+// Korean syllables are one codepoint each, so a prefix is not a stem. 아쉬움 inflects to
+// 아쉽다/아쉽네, and 아쉽 shares only 아 with 아쉬. Every irregular form is listed.
+const REACTION_FORMS = {
+  몰입: ['몰입'],
+  기대: ['기대'],
+  의문: ['의문'],
+  추측: ['추측'],
+  분석: ['분석'],
+  아쉬움: ['아쉬움', '아쉬워', '아쉽'],
+  지적: ['지적'],
+};
 
 export function scoreComment(comment, { examples, manuscript }) {
   const copy = Math.max(0, ...examples.map((example) => containment(comment, example)));
@@ -291,6 +311,7 @@ async function bench() {
   const count = Number(flag('count', '6'));
   const model = flag('model', DEFAULT_MODEL);
   const temperature = flag('temperature', undefined);
+  const reactions = flag('reactions', undefined)?.split(',');
   const judgeModel = argv.includes('--judge') ? model : undefined;
   const manuscript = await readManuscript();
   const examples = STYLE_EXAMPLES.slice(0, exampleCount);
@@ -332,6 +353,7 @@ async function bench() {
 
   console.log(
     `model=${model} examples=${examples.length} count=${count} runs=${runs}` +
+      `${reactions ? ` reactions=${reactions.join(',')}` : ''}` +
       `${temperature ? ` temperature=${temperature} (injected)` : ''}${judgeModel ? ' judge=on' : ''}`,
   );
   const batches = [];
@@ -344,6 +366,7 @@ async function bench() {
         startAge: 10,
         endAge: 30,
         count,
+        reactions,
       });
       comments = result.map((item) => item.content);
     } catch (error) {
@@ -374,6 +397,20 @@ async function bench() {
     console.log(`  leak       ${pct(mean((b) => b.leakRate))}   any of the three above`);
     console.log(`  detached   ${pct(mean((b) => b.detachedRate))}`);
     console.log(`  any        ${pct(mean((b) => b.badRate))}   lower is better`);
+
+    // Do the words the slots were handed come back out? This is plain string containment,
+    // so it does not depend on REVIEWER_STEMS being the right list. Pass one reaction to
+    // hold the assignment constant, or the full set to match what the product sends.
+    const forms = (reactions ?? Object.keys(REACTION_FORMS)).flatMap(
+      (reaction) => REACTION_FORMS[reaction] ?? [],
+    );
+    if (forms.length) {
+      const all = batches.flatMap((batch) => batch.scored);
+      const echoed = all.filter((s) => forms.some((form) => s.comment.includes(form))).length;
+      console.log(
+        `  echo       ${pct(echoed / all.length)}   any assigned reaction word: ${forms.join(' ')}`,
+      );
+    }
   }
   if (captured) {
     console.log(

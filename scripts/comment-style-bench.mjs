@@ -16,7 +16,11 @@
 // like a book report. Keeping them apart is what lets a prompt change show which one moved.
 //
 //   node scripts/comment-style-bench.mjs --runs 2 --examples 12 --judge
-//   node scripts/comment-style-bench.mjs --validate --judge   # check the scorers
+//   node scripts/comment-style-bench.mjs --validate --judge      # check the scorers
+//   node scripts/comment-style-bench.mjs --runs 2 --reactions 기대  # one reaction for all
+//
+// With a single --reactions value every persona slot is assigned that reaction, and the
+// summary adds an `echo` line: how often that exact word came back out in a comment.
 //
 // Needs Ollama running with the model pulled. Each generation run takes about a minute.
 import fs from 'node:fs/promises';
@@ -104,6 +108,19 @@ const REVIEWER_STEMS = [
   '분위기',
   '긴장감',
 ];
+
+// What each PERSONA_REACTIONS value looks like once a comment conjugates it. Used by
+// --reactions to ask whether the assigned word comes back out, which is a plain string
+// test and does not depend on REVIEWER_STEMS being the right list.
+const REACTION_STEM = {
+  몰입: '몰입',
+  기대: '기대',
+  의문: '의문',
+  추측: '추측',
+  분석: '분석',
+  아쉬움: '아쉬',
+  지적: '지적',
+};
 
 export function scoreComment(comment, { examples, manuscript }) {
   const copy = Math.max(0, ...examples.map((example) => containment(comment, example)));
@@ -291,6 +308,7 @@ async function bench() {
   const count = Number(flag('count', '6'));
   const model = flag('model', DEFAULT_MODEL);
   const temperature = flag('temperature', undefined);
+  const reactions = flag('reactions', undefined)?.split(',');
   const judgeModel = argv.includes('--judge') ? model : undefined;
   const manuscript = await readManuscript();
   const examples = STYLE_EXAMPLES.slice(0, exampleCount);
@@ -332,6 +350,7 @@ async function bench() {
 
   console.log(
     `model=${model} examples=${examples.length} count=${count} runs=${runs}` +
+      `${reactions ? ` reactions=${reactions.join(',')}` : ''}` +
       `${temperature ? ` temperature=${temperature} (injected)` : ''}${judgeModel ? ' judge=on' : ''}`,
   );
   const batches = [];
@@ -344,6 +363,7 @@ async function bench() {
         startAge: 10,
         endAge: 30,
         count,
+        reactions,
       });
       comments = result.map((item) => item.content);
     } catch (error) {
@@ -374,6 +394,18 @@ async function bench() {
     console.log(`  leak       ${pct(mean((b) => b.leakRate))}   any of the three above`);
     console.log(`  detached   ${pct(mean((b) => b.detachedRate))}`);
     console.log(`  any        ${pct(mean((b) => b.badRate))}   lower is better`);
+
+    // Does the word the slot was handed come back out? With one reaction every slot gets
+    // the same one, so this reads the vocabulary channel directly, without depending on
+    // what REVIEWER_STEMS happens to call a problem.
+    const stem = reactions?.length === 1 ? REACTION_STEM[reactions[0]] : undefined;
+    if (stem) {
+      const all = batches.flatMap((batch) => batch.scored);
+      const echoed = all.filter((s) => s.comment.includes(stem)).length;
+      console.log(
+        `  echo       ${pct(echoed / all.length)}   "${stem}" appears, assigned "${reactions[0]}"`,
+      );
+    }
   }
   if (captured) {
     console.log(

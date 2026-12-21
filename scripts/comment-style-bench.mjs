@@ -112,14 +112,17 @@ const REVIEWER_STEMS = [
 // What each PERSONA_REACTIONS value looks like once a comment conjugates it. Used by
 // --reactions to ask whether the assigned word comes back out, which is a plain string
 // test and does not depend on REVIEWER_STEMS being the right list.
-const REACTION_STEM = {
-  몰입: '몰입',
-  기대: '기대',
-  의문: '의문',
-  추측: '추측',
-  분석: '분석',
-  아쉬움: '아쉬',
-  지적: '지적',
+//
+// Korean syllables are one codepoint each, so a prefix is not a stem. 아쉬움 inflects to
+// 아쉽다/아쉽네, and 아쉽 shares only 아 with 아쉬. Every irregular form is listed.
+const REACTION_FORMS = {
+  몰입: ['몰입'],
+  기대: ['기대'],
+  의문: ['의문'],
+  추측: ['추측'],
+  분석: ['분석'],
+  아쉬움: ['아쉬움', '아쉬워', '아쉽'],
+  지적: ['지적'],
 };
 
 export function scoreComment(comment, { examples, manuscript }) {
@@ -395,15 +398,17 @@ async function bench() {
     console.log(`  detached   ${pct(mean((b) => b.detachedRate))}`);
     console.log(`  any        ${pct(mean((b) => b.badRate))}   lower is better`);
 
-    // Does the word the slot was handed come back out? With one reaction every slot gets
-    // the same one, so this reads the vocabulary channel directly, without depending on
-    // what REVIEWER_STEMS happens to call a problem.
-    const stem = reactions?.length === 1 ? REACTION_STEM[reactions[0]] : undefined;
-    if (stem) {
+    // Do the words the slots were handed come back out? This is plain string containment,
+    // so it does not depend on REVIEWER_STEMS being the right list. Pass one reaction to
+    // hold the assignment constant, or the full set to match what the product sends.
+    const forms = (reactions ?? Object.keys(REACTION_FORMS)).flatMap(
+      (reaction) => REACTION_FORMS[reaction] ?? [],
+    );
+    if (forms.length) {
       const all = batches.flatMap((batch) => batch.scored);
-      const echoed = all.filter((s) => s.comment.includes(stem)).length;
+      const echoed = all.filter((s) => forms.some((form) => s.comment.includes(form))).length;
       console.log(
-        `  echo       ${pct(echoed / all.length)}   "${stem}" appears, assigned "${reactions[0]}"`,
+        `  echo       ${pct(echoed / all.length)}   any assigned reaction word: ${forms.join(' ')}`,
       );
     }
   }

@@ -4,7 +4,6 @@ const { contextBridge, ipcRenderer } = require('electron') as typeof import('ele
 // Sandboxed preload scripts cannot require local modules, so the narrow IPC
 // channel allowlist is kept directly in this file.
 const channels = {
-  folder: { select: 'folder:select' },
   file: {
     read: 'file:read',
     readImage: 'file:read-image',
@@ -96,7 +95,6 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
 const fileApi = {
-  selectFolder: () => ipcRenderer.invoke(channels.folder.select),
   readFile: (filePath: string) => ipcRenderer.invoke(channels.file.read, filePath),
   readImage: (filePath: string) => ipcRenderer.invoke(channels.file.readImage, filePath),
   saveImage: (workflowPath: string, fileName: string, buffer: number[]) =>
